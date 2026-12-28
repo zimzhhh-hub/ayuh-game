@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Tembak 3D: Azim Edition (iPad Fix)</title>
+  <title>Tembak 3D: Azim Edition (iPad + Muka &amp; Suara)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #111; color: #fff; touch-action: none; position: fixed; inset: 0; }
@@ -36,6 +36,13 @@
     #crosshair::before, #crosshair::after { content: ''; position: absolute; background: #4ade80; }
     #crosshair::before { top: 11px; left: 0; width: 24px; height: 2px; }
     #crosshair::after { left: 11px; top: 0; width: 2px; height: 24px; }
+    #hitmarker {
+      position: absolute; top: 50%; left: 50%; width: 28px; height: 28px;
+      transform: translate(-50%, -50%) rotate(45deg); opacity: 0; transition: opacity 0.08s;
+    }
+    #hitmarker::before, #hitmarker::after { content: ''; position: absolute; background: #facc15; }
+    #hitmarker::before { top: 13px; left: 0; width: 28px; height: 2px; }
+    #hitmarker::after { left: 13px; top: 0; width: 2px; height: 28px; }
 
     .hud-box {
       background: rgba(15, 23, 42, 0.78); padding: 8px 13px;
@@ -44,15 +51,15 @@
     #hud-top { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
     #hud-score { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); color: #facc15; }
     #hud-status { position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 44px); left: max(12px, env(safe-area-inset-left)); display: flex; gap: 8px; }
-    #btn-menu {
-      position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 44px); right: max(12px, env(safe-area-inset-right));
-      pointer-events: auto; background: rgba(30,41,59,0.9); color: #fff; border: 1px solid #64748b;
+    #btn-menu, #btn-mute {
+      position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 44px);
+      pointer-events: auto; background: rgba(30,41,59,0.92); color: #fff; border: 1px solid #64748b;
       padding: 8px 12px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; z-index: 60;
     }
+    #btn-menu { right: max(12px, env(safe-area-inset-right)); }
+    #btn-mute { right: calc(max(12px, env(safe-area-inset-right)) + 76px); }
 
-    #touch-controls {
-      position: fixed; inset: 0; display: none; z-index: 40; pointer-events: none;
-    }
+    #touch-controls { position: fixed; inset: 0; display: none; z-index: 40; pointer-events: none; }
     #touch-controls.active { display: block; }
 
     #look-zone {
@@ -68,7 +75,6 @@
       border-radius: 50%;
       background: rgba(15, 23, 42, 0.55);
       border: 3px solid rgba(250, 204, 21, 0.85);
-      box-shadow: 0 0 0 2px rgba(0,0,0,0.4) inset;
       pointer-events: auto; touch-action: none; z-index: 50;
     }
     #joy-stick {
@@ -123,20 +129,22 @@
       </div>
       <button id="startBtn" class="start-btn" type="button">MULA MAIN</button>
       <div class="hint">
-        <b>Kiri bawah:</b> Joystick kuning bergerak<br>
-        <b>Kanan:</b> Swipe pusing kamera &amp; butang <b>TEMBAK</b>
+        <b>Kiri bawah:</b> Joystick bergerak | <b>Kanan:</b> Swipe kamera &amp; <b>TEMBAK</b><br>
+        Enemy ada muka 3D + bunyi SFX automatik
       </div>
     </div>
   </div>
 
   <div id="hud">
     <div id="crosshair"></div>
+    <div id="hitmarker"></div>
     <div id="hud-top" class="hud-box">Watak: - | Map: -</div>
     <div id="hud-score" class="hud-box">Skor: 0 | Wave: 1</div>
     <div id="hud-status">
       <div id="hud-hp" class="hud-box">HP: 100</div>
       <div id="hud-ammo" class="hud-box">Peluru: 12/12</div>
     </div>
+    <button id="btn-mute" type="button">SFX: ON</button>
     <button id="btn-menu" type="button">MENU</button>
   </div>
 
@@ -176,6 +184,105 @@
         { id: "bukit-serindit", name: "Bukit Serindit", sky: 0x3b82f6, fog: 0x93c5fd, ground: 0x2f855a, theme: "park" }
       ]
     };
+
+    // Web Audio SFX Engine (iPad Safari friendly)
+    let audioCtx = null;
+    let sfxMuted = false;
+    function initAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playSFX(type) {
+      if (sfxMuted || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+
+      if (type === 'shoot') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.11);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now); osc.stop(now + 0.12);
+      } else if (type === 'hit') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(1400, now + 0.05);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now); osc.stop(now + 0.06);
+      } else if (type === 'kill') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.22);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        osc.start(now); osc.stop(now + 0.23);
+      } else if (type === 'reload') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.setValueAtTime(780, now + 0.09);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now); osc.stop(now + 0.2);
+      } else if (type === 'hurt') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.linearRampToValueAtTime(75, now + 0.16);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        osc.start(now); osc.stop(now + 0.17);
+      } else if (type === 'growl') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(105, now);
+        osc.frequency.linearRampToValueAtTime(72, now + 0.28);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now); osc.stop(now + 0.3);
+      }
+    }
+
+    // Face Texture Generator for Enemy
+    function createEnemyFaceTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Scar / mask band
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, 145, 256, 65);
+
+      // Glowing eyes
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(42, 72, 58, 34);
+      ctx.fillRect(156, 72, 58, 34);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(62, 82, 22, 16);
+      ctx.fillRect(172, 82, 22, 16);
+
+      // Angry brows
+      ctx.strokeStyle = '#09090b';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(32, 52); ctx.lineTo(108, 76);
+      ctx.moveTo(224, 52); ctx.lineTo(148, 76);
+      ctx.stroke();
+
+      // Teeth / mouth
+      ctx.fillStyle = '#f8fafc';
+      for (let x = 52; x <= 190; x += 34) {
+        ctx.fillRect(x, 158, 18, 22);
+      }
+      return new THREE.CanvasTexture(c);
+    }
+    const enemyFaceTex = createEnemyFaceTexture();
 
     const charSelect = document.getElementById('charSelect');
     const mapSelect = document.getElementById('mapSelect');
@@ -225,7 +332,7 @@
     let velocityY = 0, canJump = true, gameActive = false;
     let selectedChar = GAME_CONFIG.characters[0], selectedMap = GAME_CONFIG.maps[0];
     let hp = 100, ammo = 12, maxAmmo = 12, reloading = false, score = 0, wave = 1;
-    let gunKick = 0;
+    let gunKick = 0, hurtSoundCooldown = 0, growlTimer = 0;
 
     let yaw = 0, pitch = 0;
     let moveVec = { x: 0, y: 0 };
@@ -240,6 +347,7 @@
     const hudHp = document.getElementById('hud-hp');
     const hudAmmo = document.getElementById('hud-ammo');
     const flash = document.getElementById('flash');
+    const hitmarker = document.getElementById('hitmarker');
 
     function updateHUD() {
       hudTop.textContent = `${selectedChar.name} | ${selectedMap.name}`;
@@ -304,27 +412,57 @@
       }
     }
 
+    function createEnemyWithFace() {
+      const group = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.4, 0.7), bodyMat);
+      body.position.y = 0.7;
+      body.userData.enemyRoot = group;
+
+      const headMats = [
+        bodyMat, bodyMat, bodyMat, bodyMat,
+        new THREE.MeshStandardMaterial({ map: enemyFaceTex }), // front face
+        bodyMat
+      ];
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), headMats);
+      head.position.y = 1.9;
+      head.userData.enemyRoot = group;
+
+      const hpBg = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.1, 0.14),
+        new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide })
+      );
+      hpBg.position.y = 2.65;
+
+      const hpBar = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.04, 0.09),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide })
+      );
+      hpBar.position.set(0, 2.65, 0.01);
+
+      group.add(body, head, hpBg, hpBar);
+      group.userData = { hp: 2, maxHp: 2, speed: 3.1 + wave * 0.35, hpBar, hitMeshes: [body, head] };
+      return group;
+    }
+
     function spawnEnemies(count) {
       for (let i = 0; i < count; i++) {
         const a = Math.random() * Math.PI * 2;
         const d = 24 + Math.random() * 24;
-        const enemy = new THREE.Mesh(
-          new THREE.BoxGeometry(1.2, 2.2, 1.2),
-          new THREE.MeshStandardMaterial({ color: 0xdc2626 })
-        );
-        enemy.position.set(Math.cos(a) * d, 1.1, Math.sin(a) * d);
-        enemy.userData = { hp: 2, speed: 3.2 + wave * 0.35 };
+        const enemy = createEnemyWithFace();
+        enemy.position.set(Math.cos(a) * d, 0, Math.sin(a) * d);
         worldGroup.add(enemy);
         enemies.push(enemy);
       }
     }
 
     function startGame() {
+      initAudio();
       selectedChar = GAME_CONFIG.characters[charSelect.value];
       selectedMap = GAME_CONFIG.maps[mapSelect.value];
       hp = selectedChar.hp; ammo = maxAmmo; reloading = false;
       score = 0; wave = 1; enemies = [];
-      yaw = 0; pitch = 0; velocityY = 0;
+      yaw = 0; pitch = 0; velocityY = 0; hurtSoundCooldown = 0; growlTimer = 1.5;
       moveVec = { x: 0, y: 0 };
       camera.position.set(0, 1.7, 0);
       camera.rotation.set(0, 0, 0);
@@ -350,51 +488,64 @@
 
     function shoot() {
       if (!gameActive || reloading || ammo <= 0) return;
+      initAudio();
       ammo--;
       gunKick = 0.16;
+      playSFX('shoot');
       updateHUD();
 
+      const hitTargets = enemies.flatMap(e => e.userData.hitMeshes);
       const raycaster = new THREE.Raycaster();
       raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-      const hits = raycaster.intersectObjects(enemies);
+      const hits = raycaster.intersectObjects(hitTargets);
+
       if (hits.length > 0) {
-        const target = hits[0].object;
-        target.userData.hp--;
-        target.material.color.setHex(0xffffff);
-        setTimeout(() => { if (target.parent) target.material.color.setHex(0xdc2626); }, 80);
-        if (target.userData.hp <= 0) {
-          worldGroup.remove(target);
-          enemies = enemies.filter(e => e !== target);
+        const enemy = hits[0].object.userData.enemyRoot;
+        if (!enemy) return;
+        enemy.userData.hp--;
+        hitmarker.style.opacity = '1';
+        setTimeout(() => { hitmarker.style.opacity = '0'; }, 90);
+
+        const ratio = Math.max(0, enemy.userData.hp / enemy.userData.maxHp);
+        enemy.userData.hpBar.scale.x = Math.max(0.001, ratio);
+
+        if (enemy.userData.hp <= 0) {
+          playSFX('kill');
+          worldGroup.remove(enemy);
+          enemies = enemies.filter(e => e !== enemy);
           score += 100;
           if (enemies.length === 0) { wave++; spawnEnemies(3 + wave * 2); }
           updateHUD();
+        } else {
+          playSFX('hit');
         }
       }
     }
 
     function reload() {
       if (reloading || ammo === maxAmmo) return;
-      reloading = true; updateHUD();
+      initAudio();
+      reloading = true;
+      playSFX('reload');
+      updateHUD();
       setTimeout(() => { ammo = maxAmmo; reloading = false; updateHUD(); }, 900);
     }
 
-    // Pointer Joystick (works on iPadOS Safari + desktop touch)
+    // Joystick
     const joyZone = document.getElementById('joy-zone');
     const joyStick = document.getElementById('joy-stick');
     const maxRadius = 46;
 
     joyZone.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
+      e.preventDefault(); e.stopPropagation();
+      initAudio();
       joyPointerId = e.pointerId;
       joyZone.setPointerCapture(e.pointerId);
       const r = joyZone.getBoundingClientRect();
       joyCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
-
     joyZone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== joyPointerId) return;
-      e.preventDefault();
       let dx = e.clientX - joyCenter.x;
       let dy = e.clientY - joyCenter.y;
       const dist = Math.hypot(dx, dy);
@@ -402,12 +553,9 @@
       joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
       moveVec = { x: dx / maxRadius, y: dy / maxRadius };
     });
-
     function releaseJoy(e) {
       if (e.pointerId !== joyPointerId) return;
-      joyPointerId = null;
-      joyStick.style.transform = 'translate(0px, 0px)';
-      moveVec = { x: 0, y: 0 };
+      joyPointerId = null; joyStick.style.transform = 'translate(0px, 0px)'; moveVec = { x: 0, y: 0 };
     }
     joyZone.addEventListener('pointerup', releaseJoy);
     joyZone.addEventListener('pointercancel', releaseJoy);
@@ -415,12 +563,11 @@
     // Camera Swipe
     const lookZone = document.getElementById('look-zone');
     lookZone.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
+      e.preventDefault(); initAudio();
       lookPointerId = e.pointerId;
       lookZone.setPointerCapture(e.pointerId);
       lastLook = { x: e.clientX, y: e.clientY };
     });
-
     lookZone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== lookPointerId) return;
       const dx = e.clientX - lastLook.x;
@@ -430,20 +577,21 @@
       pitch = THREE.MathUtils.clamp(pitch - dy * 0.006, -1.2, 1.2);
       camera.rotation.set(pitch, yaw, 0);
     });
-
-    function releaseLook(e) {
-      if (e.pointerId === lookPointerId) lookPointerId = null;
-    }
+    function releaseLook(e) { if (e.pointerId === lookPointerId) lookPointerId = null; }
     lookZone.addEventListener('pointerup', releaseLook);
     lookZone.addEventListener('pointercancel', releaseLook);
 
     // Buttons
     document.getElementById('startBtn').addEventListener('click', startGame);
     document.getElementById('btn-menu').addEventListener('click', backToMenu);
+    document.getElementById('btn-mute').addEventListener('click', (e) => {
+      sfxMuted = !sfxMuted;
+      e.currentTarget.textContent = sfxMuted ? 'SFX: OFF' : 'SFX: ON';
+    });
     document.getElementById('btn-fire').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); shoot(); });
     document.getElementById('btn-reload').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); reload(); });
     document.getElementById('btn-jump').addEventListener('pointerdown', (e) => {
-      e.preventDefault(); e.stopPropagation();
+      e.preventDefault(); e.stopPropagation(); initAudio();
       if (canJump) { velocityY = 8.5; canJump = false; }
     });
 
@@ -477,17 +625,30 @@
         gunKick = THREE.MathUtils.lerp(gunKick, 0, dt * 15);
         gun.position.z = -0.45 + gunKick;
 
+        hurtSoundCooldown = Math.max(0, hurtSoundCooldown - dt);
+        growlTimer -= dt;
+        if (growlTimer <= 0 && enemies.length > 0) {
+          playSFX('growl');
+          growlTimer = 4.5 + Math.random() * 3;
+        }
+
         for (const enemy of enemies) {
           const dir = new THREE.Vector3().subVectors(camera.position, enemy.position);
           dir.y = 0;
-          if (dir.length() > 1.8) {
+          const dist = dir.length();
+          enemy.lookAt(camera.position.x, 0, camera.position.z);
+
+          if (dist > 2.0) {
             dir.normalize();
             enemy.position.addScaledVector(dir, enemy.userData.speed * dt);
-            enemy.lookAt(camera.position.x, enemy.position.y, camera.position.z);
           } else {
             hp -= 22 * dt;
             flash.style.opacity = '1';
             setTimeout(() => { flash.style.opacity = '0'; }, 100);
+            if (hurtSoundCooldown <= 0) {
+              playSFX('hurt');
+              hurtSoundCooldown = 0.45;
+            }
             updateHUD();
             if (hp <= 0) {
               backToMenu();

@@ -2,59 +2,84 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tembak 3D: Azim Edition</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tembak 3D: Azim Edition (iPad)</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    body { overflow: hidden; background: #111; color: #fff; user-select: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; -webkit-user-select: none; user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #111; color: #fff; touch-action: none; }
+    
     #menu {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.92);
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.94);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      z-index: 20; gap: 16px; padding: 20px;
+      z-index: 30; gap: 16px; padding: 20px;
     }
-    #menu h1 { font-size: 2.2rem; color: #facc15; letter-spacing: 1px; }
+    #menu h1 { font-size: 2rem; color: #facc15; text-align: center; }
     .panel {
-      background: #1e293b; padding: 20px; border-radius: 12px; width: 100%; max-width: 460px;
-      display: flex; flex-direction: column; gap: 12px; border: 1px solid #334155;
+      background: #1e293b; padding: 20px; border-radius: 14px; width: 100%; max-width: 460px;
+      display: flex; flex-direction: column; gap: 14px; border: 1px solid #334155;
     }
-    label { font-size: 0.9rem; color: #cbd5e1; }
-    select, button {
-      width: 100%; padding: 12px; border-radius: 8px; border: none; font-size: 1rem;
+    label { font-size: 0.95rem; color: #cbd5e1; }
+    select, button.start-btn {
+      width: 100%; padding: 14px; border-radius: 10px; border: none; font-size: 1.05rem;
     }
     select { background: #0f172a; color: #fff; border: 1px solid #475569; }
-    button {
-      background: #eab308; color: #0f172a; font-weight: bold; cursor: pointer;
-      transition: transform 0.1s, background 0.2s;
-    }
-    button:hover { background: #facc15; transform: scale(1.02); }
-    .controls { font-size: 0.85rem; color: #94a3b8; text-align: center; line-height: 1.5; }
-    #hud {
-      position: fixed; inset: 0; pointer-events: none; display: none; z-index: 10;
-    }
+    button.start-btn { background: #eab308; color: #0f172a; font-weight: bold; }
+    .hint { font-size: 0.85rem; color: #94a3b8; text-align: center; line-height: 1.5; }
+
+    #hud { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 10; }
     #crosshair {
-      position: absolute; top: 50%; left: 50%; width: 18px; height: 18px;
+      position: absolute; top: 50%; left: 50%; width: 22px; height: 22px;
       transform: translate(-50%, -50%);
     }
-    #crosshair::before, #crosshair::after {
-      content: ''; position: absolute; background: #4ade80;
-    }
-    #crosshair::before { top: 8px; left: 0; width: 18px; height: 2px; }
-    #crosshair::after { left: 8px; top: 0; width: 2px; height: 18px; }
+    #crosshair::before, #crosshair::after { content: ''; position: absolute; background: #4ade80; }
+    #crosshair::before { top: 10px; left: 0; width: 22px; height: 2px; }
+    #crosshair::after { left: 10px; top: 0; width: 2px; height: 22px; }
+
     .hud-box {
-      position: absolute; background: rgba(15, 23, 42, 0.7); padding: 10px 16px;
-      border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); font-weight: bold;
+      position: absolute; background: rgba(15, 23, 42, 0.72); padding: 10px 14px;
+      border-radius: 10px; border: 1px solid rgba(255,255,255,0.18); font-weight: bold; font-size: 0.95rem;
     }
-    #hud-top { top: 16px; left: 16px; }
-    #hud-score { top: 16px; right: 16px; color: #facc15; }
-    #hud-bottom { bottom: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; }
+    #hud-top { top: 14px; left: 14px; }
+    #hud-score { top: 14px; right: 14px; color: #facc15; }
+    #hud-status { top: 60px; left: 14px; display: flex; gap: 10px; }
+    #hud-hp, #hud-ammo { position: static; }
+
+    /* Touch Controls */
+    #touch-controls { position: fixed; inset: 0; display: none; z-index: 20; pointer-events: none; }
+    #joy-zone {
+      position: absolute; bottom: 28px; left: 28px; width: 150px; height: 150px;
+      border-radius: 50%; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.3);
+      pointer-events: auto; touch-action: none;
+    }
+    #joy-stick {
+      position: absolute; top: 50%; left: 50%; width: 62px; height: 62px;
+      margin: -31px 0 0 -31px; border-radius: 50%; background: rgba(250, 204, 21, 0.75);
+      border: 2px solid #fff; pointer-events: none;
+    }
+    #look-zone {
+      position: absolute; top: 0; right: 0; width: 55%; height: 100%;
+      pointer-events: auto; touch-action: none;
+    }
+    .action-btn {
+      position: absolute; border-radius: 50%; border: 2px solid rgba(255,255,255,0.6);
+      color: #fff; font-weight: bold; pointer-events: auto; touch-action: none;
+      display: flex; align-items: center; justify-content: center; font-size: 0.95rem;
+    }
+    #btn-fire {
+      bottom: 42px; right: 34px; width: 92px; height: 92px;
+      background: rgba(220, 38, 38, 0.8);
+    }
+    #btn-reload {
+      bottom: 148px; right: 42px; width: 64px; height: 64px;
+      background: rgba(59, 130, 246, 0.8); font-size: 0.8rem;
+    }
+    #btn-jump {
+      bottom: 52px; right: 142px; width: 68px; height: 68px;
+      background: rgba(16, 185, 129, 0.8); font-size: 0.85rem;
+    }
     #flash {
-      position: fixed; inset: 0; background: rgba(239, 68, 68, 0.35);
-      pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 5;
-    }
-    #pause-hint {
-      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      background: rgba(0,0,0,0.8); padding: 16px 24px; border-radius: 10px;
-      display: none; z-index: 15; text-align: center; cursor: pointer;
+      position: fixed; inset: 0; background: rgba(239, 68, 68, 0.4);
+      pointer-events: none; opacity: 0; transition: opacity 0.12s; z-index: 15;
     }
   </style>
 </head>
@@ -71,10 +96,10 @@
         <label for="mapSelect">Pilih Peta (Map)</label>
         <select id="mapSelect"></select>
       </div>
-      <button id="startBtn">MULA MAIN</button>
-      <div class="controls">
-        <b>WASD</b>: Jalan | <b>Shift</b>: Lari | <b>Space</b>: Lompat<br>
-        <b>Mouse</b>: Sasaran | <b>Klik Kiri</b>: Tembak | <b>R</b>: Reload | <b>ESC</b>: Pause
+      <button id="startBtn" class="start-btn">MULA MAIN</button>
+      <div class="hint">
+        <b>Kiri:</b> Joystick bergerak | <b>Kanan:</b> Swipe untuk pusing kamera<br>
+        Guna butang <b>TEMBAK</b>, <b>LOMPAT</b> & <b>RELOAD</b> di skrin
       </div>
     </div>
   </div>
@@ -83,27 +108,32 @@
     <div id="crosshair"></div>
     <div id="hud-top" class="hud-box">Watak: - | Map: -</div>
     <div id="hud-score" class="hud-box">Skor: 0 | Wave: 1</div>
-    <div id="hud-bottom">
+    <div id="hud-status">
       <div id="hud-hp" class="hud-box">HP: 100</div>
       <div id="hud-ammo" class="hud-box">Peluru: 12 / 12</div>
     </div>
   </div>
 
+  <div id="touch-controls">
+    <div id="look-zone"></div>
+    <div id="joy-zone"><div id="joy-stick"></div></div>
+    <div id="btn-jump" class="action-btn">LOMPAT</div>
+    <div id="btn-reload" class="action-btn">RELOAD</div>
+    <div id="btn-fire" class="action-btn">TEMBAK</div>
+  </div>
+
   <div id="flash"></div>
-  <div id="pause-hint">Game Dijeda<br><small>Klik di sini untuk sambung</small></div>
 
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
       }
     }
   </script>
 
   <script type="module">
     import * as THREE from 'three';
-    import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 
     const GAME_CONFIG = {
       characters: [
@@ -121,166 +151,149 @@
       ]
     };
 
-    // Populate UI
     const charSelect = document.getElementById('charSelect');
     const mapSelect = document.getElementById('mapSelect');
     GAME_CONFIG.characters.forEach((c, i) => {
       const opt = document.createElement('option');
-      opt.value = i;
-      opt.textContent = `${c.name} (${c.role}) - HP: ${c.hp}`;
+      opt.value = i; opt.textContent = `${c.name} (${c.role}) - HP: ${c.hp}`;
       charSelect.appendChild(opt);
     });
     GAME_CONFIG.maps.forEach((m, i) => {
       const opt = document.createElement('option');
-      opt.value = i;
-      opt.textContent = m.name;
+      opt.value = i; opt.textContent = m.name;
       mapSelect.appendChild(opt);
     });
 
     // Scene Setup
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.rotation.order = 'YXZ';
+    scene.add(camera);
+
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     document.body.appendChild(renderer.domElement);
 
-    const controls = new PointerLockControls(camera, document.body);
-    scene.add(controls.getObject());
-
-    // Simple Weapon Model
+    // Weapon
     const gun = new THREE.Group();
-    const body = new THREE.Mesh(
+    const gunBody = new THREE.Mesh(
       new THREE.BoxGeometry(0.12, 0.16, 0.5),
       new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.6, roughness: 0.4 })
     );
-    const barrel = new THREE.Mesh(
+    const gunBarrel = new THREE.Mesh(
       new THREE.BoxGeometry(0.05, 0.05, 0.35),
       new THREE.MeshStandardMaterial({ color: 0x555555, metalness: 0.8 })
     );
-    barrel.position.set(0, 0.05, -0.35);
-    gun.add(body, barrel);
+    gunBarrel.position.set(0, 0.05, -0.35);
+    gun.add(gunBody, gunBarrel);
     gun.position.set(0.28, -0.25, -0.45);
     camera.add(gun);
 
     // Lights
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.9);
-    scene.add(hemiLight);
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.95));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
     dirLight.position.set(30, 50, 20);
-    dirLight.castShadow = true;
     scene.add(dirLight);
 
-    // Game State
+    // State
     let worldGroup = new THREE.Group();
     scene.add(worldGroup);
     let enemies = [];
-    let keys = {};
-    let velocityY = 0;
-    let canJump = true;
-    let gameActive = false;
-    let selectedChar = GAME_CONFIG.characters[0];
-    let selectedMap = GAME_CONFIG.maps[0];
+    let velocityY = 0, canJump = true, gameActive = false;
+    let selectedChar = GAME_CONFIG.characters[0], selectedMap = GAME_CONFIG.maps[0];
     let hp = 100, ammo = 12, maxAmmo = 12, reloading = false, score = 0, wave = 1;
     let gunKick = 0;
 
-    // UI refs
+    // Camera Angles & Touch State
+    let yaw = 0, pitch = 0;
+    let moveVec = { x: 0, y: 0 };
+    let joyTouchId = null, joyCenter = { x: 0, y: 0 };
+    let lookTouchId = null, lastLook = { x: 0, y: 0 };
+
+    // UI Refs
     const menu = document.getElementById('menu');
     const hud = document.getElementById('hud');
+    const touchControls = document.getElementById('touch-controls');
     const hudTop = document.getElementById('hud-top');
     const hudScore = document.getElementById('hud-score');
     const hudHp = document.getElementById('hud-hp');
     const hudAmmo = document.getElementById('hud-ammo');
     const flash = document.getElementById('flash');
-    const pauseHint = document.getElementById('pause-hint');
 
     function updateHUD() {
-      hudTop.textContent = `Watak: ${selectedChar.name} | Map: ${selectedMap.name}`;
+      hudTop.textContent = `${selectedChar.name} | ${selectedMap.name}`;
       hudScore.textContent = `Skor: ${score} | Wave: ${wave}`;
       hudHp.textContent = `HP: ${Math.max(0, Math.floor(hp))}`;
-      hudAmmo.textContent = reloading ? 'Reloading...' : `Peluru: ${ammo} / ${maxAmmo}`;
+      hudAmmo.textContent = reloading ? 'Reloading...' : `Peluru: ${ammo}/${maxAmmo}`;
     }
 
     function buildMap(mapCfg) {
       scene.remove(worldGroup);
       worldGroup = new THREE.Group();
       scene.add(worldGroup);
-
       scene.background = new THREE.Color(mapCfg.sky);
       scene.fog = new THREE.Fog(mapCfg.fog, 15, 110);
 
-      // Ground
       const ground = new THREE.Mesh(
         new THREE.PlaneGeometry(140, 140),
         new THREE.MeshStandardMaterial({ color: mapCfg.ground })
       );
       ground.rotation.x = -Math.PI / 2;
-      ground.receiveShadow = true;
       worldGroup.add(ground);
 
-      // Boundary walls
       const wallMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
-      const border = 68;
-      [[0, 2, -border, 140, 4, 2], [0, 2, border, 140, 4, 2], [-border, 2, 0, 2, 4, 140], [border, 2, 0, 2, 4, 140]]
-        .forEach(([x, y, z, w, h, d]) => {
-          const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
-          wall.position.set(x, y, z);
-          worldGroup.add(wall);
-        });
+      [[0,2,-68,140,4,2],[0,2,68,140,4,2],[-68,2,0,2,4,140],[68,2,0,2,4,140]].forEach(([x,y,z,w,h,d]) => {
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+        wall.position.set(x, y, z);
+        worldGroup.add(wall);
+      });
 
-      // Theme Props
-      for (let i = 0; i < 22; i++) {
+      for (let i = 0; i < 20; i++) {
         const x = (Math.random() - 0.5) * 95;
         const z = (Math.random() - 0.5) * 95;
         if (Math.hypot(x, z) < 10) continue;
 
         if (mapCfg.theme === 'village') {
           if (i % 2 === 0) {
-            // Pokok Durian
             const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.55, 5), new THREE.MeshStandardMaterial({ color: 0x5c4033 }));
             trunk.position.set(x, 2.5, z);
             const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(2.5), new THREE.MeshStandardMaterial({ color: 0x1e5631 }));
             leaves.position.set(x, 6, z);
             worldGroup.add(trunk, leaves);
           } else {
-            // Rumah Kayu
             const house = new THREE.Mesh(new THREE.BoxGeometry(6, 3.5, 5), new THREE.MeshStandardMaterial({ color: 0x8b5a2b }));
             house.position.set(x, 1.75, z);
             const roof = new THREE.Mesh(new THREE.ConeGeometry(5, 2.2, 4), new THREE.MeshStandardMaterial({ color: 0x4a2c2a }));
-            roof.position.set(x, 4.6, z);
-            roof.rotation.y = Math.PI / 4;
+            roof.position.set(x, 4.6, z); roof.rotation.y = Math.PI / 4;
             worldGroup.add(house, roof);
           }
         } else if (mapCfg.theme === 'coastal') {
-          // Pernu: Gudang & Batu/Pantai
-          const building = new THREE.Mesh(
-            new THREE.BoxGeometry(4 + Math.random() * 4, 2.5 + Math.random() * 2, 4),
+          const b = new THREE.Mesh(
+            new THREE.BoxGeometry(4 + Math.random()*4, 3, 4),
             new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xe9c46a : 0x2a9d8f })
           );
-          building.position.set(x, 1.5, z);
-          worldGroup.add(building);
+          b.position.set(x, 1.5, z); worldGroup.add(b);
         } else {
-          // Kontena / Halangan
           const box = new THREE.Mesh(
             new THREE.BoxGeometry(4, 2.8, 7),
             new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xef4444 : 0x3b82f6 })
           );
-          box.position.set(x, 1.4, z);
-          worldGroup.add(box);
+          box.position.set(x, 1.4, z); worldGroup.add(box);
         }
       }
     }
 
     function spawnEnemies(count) {
       for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const dist = 25 + Math.random() * 25;
+        const a = Math.random() * Math.PI * 2;
+        const d = 24 + Math.random() * 24;
         const enemy = new THREE.Mesh(
-          new THREE.BoxGeometry(1.1, 2.2, 1.1),
+          new THREE.BoxGeometry(1.2, 2.2, 1.2),
           new THREE.MeshStandardMaterial({ color: 0xdc2626 })
         );
-        enemy.position.set(Math.cos(angle) * dist, 1.1, Math.sin(angle) * dist);
-        enemy.userData = { hp: 2, speed: 3.5 + wave * 0.4 };
+        enemy.position.set(Math.cos(a) * d, 1.1, Math.sin(a) * d);
+        enemy.userData = { hp: 2, speed: 3.2 + wave * 0.35 };
         worldGroup.add(enemy);
         enemies.push(enemy);
       }
@@ -289,49 +302,40 @@
     function startGame() {
       selectedChar = GAME_CONFIG.characters[charSelect.value];
       selectedMap = GAME_CONFIG.maps[mapSelect.value];
-      hp = selectedChar.hp;
-      ammo = maxAmmo;
-      reloading = false;
-      score = 0;
-      wave = 1;
-      enemies = [];
+      hp = selectedChar.hp; ammo = maxAmmo; reloading = false;
+      score = 0; wave = 1; enemies = [];
+      yaw = 0; pitch = 0; velocityY = 0;
+      camera.position.set(0, 1.7, 0);
+      camera.rotation.set(0, 0, 0);
 
       buildMap(selectedMap);
       spawnEnemies(4);
-
-      camera.position.set(0, 1.7, 0);
-      velocityY = 0;
       menu.style.display = 'none';
       hud.style.display = 'block';
+      touchControls.style.display = 'block';
       gameActive = true;
       updateHUD();
-      controls.lock();
     }
 
     function shoot() {
-      if (!gameActive || !controls.isLocked || reloading || ammo <= 0) return;
+      if (!gameActive || reloading || ammo <= 0) return;
       ammo--;
-      gunKick = 0.15;
+      gunKick = 0.16;
       updateHUD();
 
       const raycaster = new THREE.Raycaster();
       raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
       const hits = raycaster.intersectObjects(enemies);
-
       if (hits.length > 0) {
         const target = hits[0].object;
         target.userData.hp--;
         target.material.color.setHex(0xffffff);
         setTimeout(() => { if (target.parent) target.material.color.setHex(0xdc2626); }, 80);
-
         if (target.userData.hp <= 0) {
           worldGroup.remove(target);
           enemies = enemies.filter(e => e !== target);
           score += 100;
-          if (enemies.length === 0) {
-            wave++;
-            spawnEnemies(3 + wave * 2);
-          }
+          if (enemies.length === 0) { wave++; spawnEnemies(3 + wave * 2); }
           updateHUD();
         }
       }
@@ -339,33 +343,87 @@
 
     function reload() {
       if (reloading || ammo === maxAmmo) return;
-      reloading = true;
-      updateHUD();
-      setTimeout(() => {
-        ammo = maxAmmo;
-        reloading = false;
-        updateHUD();
-      }, 900);
+      reloading = true; updateHUD();
+      setTimeout(() => { ammo = maxAmmo; reloading = false; updateHUD(); }, 900);
     }
 
-    // Events
-    document.getElementById('startBtn').addEventListener('click', startGame);
-    pauseHint.addEventListener('click', () => controls.lock());
-    controls.addEventListener('lock', () => { pauseHint.style.display = 'none'; });
-    controls.addEventListener('unlock', () => {
-      if (gameActive) pauseHint.style.display = 'block';
-    });
+    // Joystick Events
+    const joyZone = document.getElementById('joy-zone');
+    const joyStick = document.getElementById('joy-stick');
+    const maxRadius = 48;
 
-    window.addEventListener('mousedown', (e) => { if (e.button === 0) shoot(); });
-    window.addEventListener('keydown', (e) => {
-      keys[e.code] = true;
-      if (e.code === 'KeyR') reload();
-      if (e.code === 'Space' && canJump && controls.isLocked) {
-        velocityY = 8.5;
-        canJump = false;
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      joyTouchId = t.identifier;
+      const r = joyZone.getBoundingClientRect();
+      joyCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          let dx = t.clientX - joyCenter.x;
+          let dy = t.clientY - joyCenter.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxRadius) { dx = (dx / dist) * maxRadius; dy = (dy / dist) * maxRadius; }
+          joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+          moveVec = { x: dx / maxRadius, y: dy / maxRadius };
+        }
+      }
+    }, { passive: false });
+
+    function endJoy(e) {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          joyTouchId = null;
+          joyStick.style.transform = 'translate(0px, 0px)';
+          moveVec = { x: 0, y: 0 };
+        }
+      }
+    }
+    joyZone.addEventListener('touchend', endJoy);
+    joyZone.addEventListener('touchcancel', endJoy);
+
+    // Camera Swipe Events
+    const lookZone = document.getElementById('look-zone');
+    lookZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      lookTouchId = t.identifier;
+      lastLook = { x: t.clientX, y: t.clientY };
+    }, { passive: false });
+
+    lookZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) {
+          const dx = t.clientX - lastLook.x;
+          const dy = t.clientY - lastLook.y;
+          lastLook = { x: t.clientX, y: t.clientY };
+          yaw -= dx * 0.0055;
+          pitch = THREE.MathUtils.clamp(pitch - dy * 0.0055, -1.2, 1.2);
+          camera.rotation.set(pitch, yaw, 0);
+        }
+      }
+    }, { passive: false });
+
+    lookZone.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) lookTouchId = null;
       }
     });
-    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    // Buttons
+    document.getElementById('startBtn').addEventListener('click', startGame);
+    document.getElementById('btn-fire').addEventListener('touchstart', (e) => { e.preventDefault(); shoot(); }, { passive: false });
+    document.getElementById('btn-reload').addEventListener('touchstart', (e) => { e.preventDefault(); reload(); }, { passive: false });
+    document.getElementById('btn-jump').addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (canJump) { velocityY = 8.5; canJump = false; }
+    }, { passive: false });
+
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -374,55 +432,49 @@
 
     // Game Loop
     const clock = new THREE.Clock();
+    const forward = new THREE.Vector3();
+    const right = new THREE.Vector3();
+
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
 
-      if (gameActive && controls.isLocked) {
-        // Movement
-        const speed = selectedChar.speed * (keys['ShiftLeft'] ? 1.5 : 1);
-        if (keys['KeyW']) controls.moveForward(speed * dt);
-        if (keys['KeyS']) controls.moveForward(-speed * dt);
-        if (keys['KeyA']) controls.moveRight(-speed * dt);
-        if (keys['KeyD']) controls.moveRight(speed * dt);
+      if (gameActive) {
+        // Movement relative to camera yaw
+        forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+        right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+        camera.position.addScaledVector(forward, -moveVec.y * selectedChar.speed * dt);
+        camera.position.addScaledVector(right, moveVec.x * selectedChar.speed * dt);
 
-        // Bounds
-        const pos = controls.getObject().position;
-        pos.x = THREE.MathUtils.clamp(pos.x, -65, 65);
-        pos.z = THREE.MathUtils.clamp(pos.z, -65, 65);
+        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -65, 65);
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -65, 65);
 
         // Gravity
         velocityY -= 22 * dt;
-        pos.y += velocityY * dt;
-        if (pos.y < 1.7) {
-          pos.y = 1.7;
-          velocityY = 0;
-          canJump = true;
-        }
+        camera.position.y += velocityY * dt;
+        if (camera.position.y < 1.7) { camera.position.y = 1.7; velocityY = 0; canJump = true; }
 
-        // Gun recoil reset
+        // Gun kick reset
         gunKick = THREE.MathUtils.lerp(gunKick, 0, dt * 15);
         gun.position.z = -0.45 + gunKick;
 
-        // Enemies AI
+        // Enemies
         for (const enemy of enemies) {
-          const dir = new THREE.Vector3().subVectors(pos, enemy.position);
+          const dir = new THREE.Vector3().subVectors(camera.position, enemy.position);
           dir.y = 0;
-          const dist = dir.length();
-          if (dist > 1.8) {
+          if (dir.length() > 1.8) {
             dir.normalize();
             enemy.position.addScaledVector(dir, enemy.userData.speed * dt);
-            enemy.lookAt(pos.x, enemy.position.y, pos.z);
+            enemy.lookAt(camera.position.x, enemy.position.y, camera.position.z);
           } else {
-            hp -= 25 * dt;
+            hp -= 22 * dt;
             flash.style.opacity = '1';
             setTimeout(() => { flash.style.opacity = '0'; }, 100);
             updateHUD();
             if (hp <= 0) {
               gameActive = false;
-              controls.unlock();
               hud.style.display = 'none';
-              pauseHint.style.display = 'none';
+              touchControls.style.display = 'none';
               menu.style.display = 'flex';
               alert(`Game Over! Skor ${selectedChar.name} di ${selectedMap.name}: ${score}`);
               break;
@@ -430,7 +482,6 @@
           }
         }
       }
-
       renderer.render(scene, camera);
     }
     animate();
